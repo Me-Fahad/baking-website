@@ -1,0 +1,69 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  }
+
+  body {
+    @apply bg-brand-blush text-brand-choco overflow-x-hidden;
+    background-image: radial-gradient(circle at 10% 10%, rgba(229, 115, 153, 0.08) 0%, transparent 38%),
+      radial-gradient(circle at 90% 15%, rgba(142, 36, 77, 0.05) 0%, transparent 40%);
+    min-height: 100vh;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-display tracking-tight;
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-brand-berry px-6 py-3 text-sm font-semibold text-white shadow-soft transition-all duration-200 hover:bg-brand-berry-dark hover:shadow-glow active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .btn-pink {
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-brand-pink px-6 py-3 text-sm font-semibold text-white shadow-soft transition-all duration-200 hover:bg-[#d85c87] hover:shadow-glow active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .btn-outline {
+    @apply inline-flex items-center justify-center gap-2 rounded-full border-2 border-brand-berry/25 bg-white px-6 py-2.5 text-sm font-semibold text-brand-berry transition-all duration-200 hover:border-brand-berry hover:bg-brand-pink-soft/50 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .card-bakery {
+    @apply rounded-3xl bg-white border border-brand-pink/15 shadow-card transition-all duration-300;
+  }
+
+  .input-bakery {
+    @apply w-full rounded-2xl border border-brand-pink/25 bg-brand-cream px-4 py-3 text-sm text-brand-choco placeholder:text-brand-choco-muted/60 outline-none transition-all duration-200 focus:border-brand-pink focus:bg-white focus:ring-4 focus:ring-brand-pink/15;
+  }
+
+  .badge-pill {
+    @apply inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold;
+  }
+}
+
+/* Custom subtle scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #fff5f7;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #f0b2c6;
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #e57399;
+}
