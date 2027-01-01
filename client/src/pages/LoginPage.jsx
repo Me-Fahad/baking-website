@@ -156,19 +156,7 @@ export default function LoginPage() {
             </button>
           </form>
 
-          {/* Seeded quick-reference note */}
-          <div className="mt-7 rounded-2xl bg-brand-blush p-4 text-xs text-brand-choco-muted">
-            <p className="font-bold text-brand-berry">Seeded Test Accounts (after npm run seed):</p>
-            <p className="mt-1 font-mono text-[11px]">
-              Super Admin: superadmin@nayemskitchendiary.com / SuperAdmin@123
-            </p>
-            <p className="font-mono text-[11px]">
-              Admin: admin@nayemskitchendiary.com / Admin@123
-            </p>
-            <p className="font-mono text-[11px]">
-              Customer: customer@nayemskitchendiary.com / Customer@123
-            </p>
-          </div>
+        
         </div>
       </div>
     </div>
