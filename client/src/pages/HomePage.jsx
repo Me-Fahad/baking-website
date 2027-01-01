@@ -198,7 +198,7 @@ export default function HomePage() {
           >
             <div className="relative overflow-hidden rounded-[2rem] border-4 border-white shadow-soft">
               <img
-                src="/images/hero-bakery.jpg"
+                src="/images/hero-cake.jpg"
                 alt="Nayem's Kitchen Diary artisan bakery spread"
                 onError={(e) => handleImageError(e, "Freshly Baked Daily")}
                 className="aspect-[4/3] w-full object-cover sm:aspect-[5/4]"
