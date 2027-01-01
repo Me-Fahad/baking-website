@@ -1,10 +1,13 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Plus, Minus, Trash2, ShoppingBag, ArrowRight, ArrowLeft } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useSettings } from '../context/SettingsContext';
 import { formatCurrency, getFallbackImage, handleImageError } from '../lib/format';
 
 export default function CartPage() {
+  const { isAuthenticated } = useAuth();
+  const navigate = useNavigate();
   const { items, subtotal, updateQty, removeFromCart, clearCart } = useCart();
   const { settings } = useSettings();
   const sym = settings.currencySymbol || '৳';
@@ -167,10 +170,20 @@ export default function CartPage() {
             <p className="mt-2 text-xs text-brand-choco-muted">
               Apply promo codes &amp; choose bKash / Nagad / Rocket / COD on the next step.
             </p>
-            <Link to="/checkout" className="btn-primary mt-6 w-full !py-3.5">
+            <button
+              type="button"
+              onClick={() => {
+                if (isAuthenticated) {
+                  navigate('/checkout');
+                } else {
+                  navigate('/login', { state: { from: '/checkout' } });
+                }
+              }}
+              className="btn-primary mt-6 w-full !py-3.5"
+            >
               Proceed to Checkout
               <ArrowRight className="h-4 w-4" />
-            </Link>
+            </button>
           </div>
         </aside>
       </div>

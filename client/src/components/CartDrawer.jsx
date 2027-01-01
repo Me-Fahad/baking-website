@@ -1,11 +1,14 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Plus, Minus, Trash2, ShoppingBag, ArrowRight } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useSettings } from '../context/SettingsContext';
 import { formatCurrency, getFallbackImage, handleImageError } from '../lib/format';
 
 export default function CartDrawer() {
+  const { isAuthenticated } = useAuth();
+  const navigate = useNavigate();
   const { items, subtotal, itemCount, drawerOpen, closeDrawer, updateQty, removeFromCart } =
     useCart();
   const { settings } = useSettings();
@@ -173,14 +176,21 @@ export default function CartDrawer() {
                   </span>
                 </div>
                 <div className="grid gap-2.5">
-                  <Link
-                    to="/checkout"
-                    onClick={closeDrawer}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      closeDrawer();
+                      if (isAuthenticated) {
+                        navigate('/checkout');
+                      } else {
+                        navigate('/login', { state: { from: '/checkout' } });
+                      }
+                    }}
                     className="btn-primary w-full"
                   >
                     Proceed to Checkout
                     <ArrowRight className="h-4 w-4" />
-                  </Link>
+                  </button>
                   <Link
                     to="/cart"
                     onClick={closeDrawer}

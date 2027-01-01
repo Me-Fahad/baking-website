@@ -13,6 +13,7 @@ export function AuthProvider({ children }) {
       const { data } = await api.get('/auth/me');
       setUser(data.user || null);
     } catch {
+      // Guest browsing (401) or expired session: stay on current page with user=null
       setUser(null);
       if (getStoredToken()) {
         setStoredToken(null);

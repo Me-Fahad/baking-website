@@ -58,7 +58,14 @@ export default function App() {
           <Route path="/shop" element={<ShopPage />} />
           <Route path="/product/:idOrSlug" element={<ProductDetailsPage />} />
           <Route path="/cart" element={<CartPage />} />
-          <Route path="/checkout" element={<CheckoutPage />} />
+          <Route
+            path="/checkout"
+            element={
+              <ProtectedRoute>
+                <CheckoutPage />
+              </ProtectedRoute>
+            }
+          />
           <Route
             path="/payment/sandbox"
             element={

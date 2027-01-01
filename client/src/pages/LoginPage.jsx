@@ -4,11 +4,24 @@ import { Mail, Lock, Eye, EyeOff, Loader2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
 
+function resolveRedirectTarget(stateFrom) {
+  const candidate =
+    typeof stateFrom === 'string'
+      ? stateFrom
+      : stateFrom?.pathname
+      ? `${stateFrom.pathname}${stateFrom.search || ''}`
+      : null;
+  if (candidate && candidate.startsWith('/') && !candidate.startsWith('//')) {
+    return candidate;
+  }
+  return null;
+}
+
 export default function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const redirectTo = location.state?.from?.pathname || null;
+  const redirectTo = resolveRedirectTarget(location.state?.from);
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -70,10 +83,21 @@ export default function LoginPage() {
           </h1>
           <p className="mt-1.5 text-sm text-brand-choco-muted">
             New to Nayem&apos;s Kitchen Diary?{' '}
-            <Link to="/register" className="font-bold text-brand-berry hover:underline">
+            <Link
+              to="/register"
+              state={redirectTo ? { from: redirectTo } : undefined}
+              className="font-bold text-brand-berry hover:underline"
+            >
               Create an account
             </Link>
           </p>
+
+          {redirectTo === '/checkout' && (
+            <div className="mt-4 rounded-2xl border border-brand-pink/30 bg-brand-blush px-4 py-3 text-xs font-medium text-brand-berry">
+              Please sign in or create an account to complete your order. Your cart items
+              are saved!
+            </div>
+          )}
 
           <form onSubmit={handleSubmit} className="mt-7 space-y-5">
             <div>

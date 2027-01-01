@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, Navigate } from 'react-router-dom';
 import {
   CreditCard,
   Banknote,
@@ -57,25 +57,7 @@ export default function CheckoutPage() {
   }, []);
 
   if (!isAuthenticated) {
-    return (
-      <div className="mx-auto max-w-lg px-4 py-20 text-center">
-        <h1 className="font-display text-3xl font-bold text-brand-choco">
-          Sign in to complete your order
-        </h1>
-        <p className="mt-2 text-sm text-brand-choco-muted">
-          Create a free account or log in so you can track live baking status and view your
-          order history.
-        </p>
-        <div className="mt-7 flex justify-center gap-3">
-          <Link to="/login" state={{ from: { pathname: '/checkout' } }} className="btn-primary">
-            Log In
-          </Link>
-          <Link to="/register" className="btn-outline">
-            Create Account
-          </Link>
-        </div>
-      </div>
-    );
+    return <Navigate to="/login" state={{ from: '/checkout' }} replace />;
   }
 
   if (items.length === 0) {

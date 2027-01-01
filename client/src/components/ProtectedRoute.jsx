@@ -11,7 +11,8 @@ export default function ProtectedRoute({ children, requireAdmin = false, require
   }
 
   if (!isAuthenticated) {
-    return <Navigate to="/login" state={{ from: location }} replace />;
+    const intendedPath = `${location.pathname}${location.search || ''}`;
+    return <Navigate to="/login" state={{ from: intendedPath }} replace />;
   }
 
   if (requireSuperAdmin && !isSuperAdmin) {

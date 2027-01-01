@@ -1,12 +1,27 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { User, Mail, Phone, Lock, MapPin, Loader2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
 
+function resolveRedirectTarget(stateFrom) {
+  const candidate =
+    typeof stateFrom === 'string'
+      ? stateFrom
+      : stateFrom?.pathname
+      ? `${stateFrom.pathname}${stateFrom.search || ''}`
+      : null;
+  if (candidate && candidate.startsWith('/') && !candidate.startsWith('//')) {
+    return candidate;
+  }
+  return null;
+}
+
 export default function RegisterPage() {
   const { register } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const redirectTo = resolveRedirectTarget(location.state?.from);
 
   const [form, setForm] = useState({
     name: '',
@@ -41,7 +56,7 @@ export default function RegisterPage() {
         city: form.city.trim(),
         password: form.password,
       });
-      navigate('/dashboard', { replace: true });
+      navigate(redirectTo || '/dashboard', { replace: true });
     } catch (err) {
       toast.error(err.friendlyMessage || 'Could not create account.');
     } finally {
@@ -76,10 +91,20 @@ export default function RegisterPage() {
           </h1>
           <p className="mt-1.5 text-sm text-brand-choco-muted">
             Already have an account?{' '}
-            <Link to="/login" className="font-bold text-brand-berry hover:underline">
+            <Link
+              to="/login"
+              state={redirectTo ? { from: redirectTo } : undefined}
+              className="font-bold text-brand-berry hover:underline"
+            >
               Sign In
             </Link>
           </p>
+
+          {redirectTo === '/checkout' && (
+            <div className="mt-4 rounded-2xl border border-brand-pink/30 bg-brand-blush px-4 py-3 text-xs font-medium text-brand-berry">
+              Create your account to finish checkout — your cart items are safely saved!
+            </div>
+          )}
 
           <form onSubmit={handleSubmit} className="mt-6 grid gap-4 sm:grid-cols-2">
             <div className="sm:col-span-2">

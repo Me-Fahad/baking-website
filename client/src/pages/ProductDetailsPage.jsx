@@ -12,6 +12,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import api from '../lib/api';
+import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useSettings } from '../context/SettingsContext';
 import ProductCard from '../components/ProductCard';
@@ -27,6 +28,7 @@ import {
 export default function ProductDetailsPage() {
   const { idOrSlug } = useParams();
   const navigate = useNavigate();
+  const { isAuthenticated } = useAuth();
   const { addToCart } = useCart();
   const { settings } = useSettings();
   const sym = settings.currencySymbol || '৳';
@@ -112,7 +114,11 @@ export default function ProductDetailsPage() {
       openDrawer: false,
       silent: true,
     });
-    navigate('/checkout');
+    if (isAuthenticated) {
+      navigate('/checkout');
+    } else {
+      navigate('/login', { state: { from: '/checkout' } });
+    }
   };
 
   return (
