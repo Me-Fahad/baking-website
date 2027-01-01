@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, Link, Navigate } from 'react-router-dom';
 import {
-  CreditCard,
   Banknote,
   ShieldCheck,
   Tag,
   AlertCircle,
   Loader2,
   MapPin,
+  Copy,
+  Check,
+  Smartphone,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../lib/api';
@@ -15,6 +17,12 @@ import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useSettings } from '../context/SettingsContext';
 import { formatCurrency, CHATTOGRAM_AREAS, getFallbackImage, handleImageError } from '../lib/format';
+
+// Update these numbers with your active bKash and Nagad personal numbers
+const PAYMENT_NUMBERS = {
+  bkash: '01936759028',
+  nagad: '01936759028',
+};
 
 export default function CheckoutPage() {
   const { user, isAuthenticated } = useAuth();
@@ -31,10 +39,12 @@ export default function CheckoutPage() {
     city: user?.city || 'Chattogram',
     note: '',
   });
-  const [paymentMethod, setPaymentMethod] = useState('COD');
+  const [paymentMethod, setPaymentMethod] = useState('cod');
+  const [senderNumber, setSenderNumber] = useState('');
+  const [transactionId, setTransactionId] = useState('');
+  const [copiedNumber, setCopiedNumber] = useState(false);
   const [promoInput, setPromoInput] = useState('');
   const [appliedPromo, setAppliedPromo] = useState(null);
-  const [paymentConfig, setPaymentConfig] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
@@ -49,12 +59,18 @@ export default function CheckoutPage() {
     }
   }, [user]);
 
-  useEffect(() => {
-    api
-      .get('/payments/config')
-      .then((res) => setPaymentConfig(res.data))
-      .catch(() => {});
-  }, []);
+  const handleCopyNumber = async () => {
+    const number = PAYMENT_NUMBERS[paymentMethod];
+    if (!number) return;
+    try {
+      await navigator.clipboard.writeText(number);
+      setCopiedNumber(true);
+      toast.success(`Copied ${number}`);
+      setTimeout(() => setCopiedNumber(false), 1800);
+    } catch {
+      toast.success(`Send Money to ${number}`);
+    }
+  };
 
   if (!isAuthenticated) {
     return <Navigate to="/login" state={{ from: '/checkout' }} replace />;
@@ -122,6 +138,19 @@ export default function CheckoutPage() {
       return;
     }
 
+    const isMobilePay = paymentMethod === 'bkash' || paymentMethod === 'nagad';
+    const label = paymentMethod === 'bkash' ? 'bKash' : 'Nagad';
+    if (isMobilePay) {
+      if (!senderNumber.trim()) {
+        toast.error(`Please enter your ${label} number.`);
+        return;
+      }
+      if (!transactionId.trim()) {
+        toast.error(`Please enter your ${label} Transaction ID (TrxID).`);
+        return;
+      }
+    }
+
     setSubmitting(true);
     const payload = {
       items: items.map((i) => ({
@@ -138,50 +167,31 @@ export default function CheckoutPage() {
         city: form.city.trim(),
         note: form.note.trim(),
       },
+      paymentMethod,
+      ...(isMobilePay
+        ? {
+            paymentDetails: {
+              senderNumber: senderNumber.trim(),
+              transactionId: transactionId.trim().toUpperCase(),
+            },
+          }
+        : {}),
       promoCode: appliedPromo?.code || '',
     };
 
     try {
-      if (paymentMethod === 'COD') {
-        const { data } = await api.post('/orders', { ...payload, paymentMethod: 'COD' });
-        clearCart();
-        toast.success(data.message || 'Order placed!');
-        navigate(
-          `/payment/result?status=cod&orderId=${data.order._id}&orderNumber=${encodeURIComponent(
-            data.order.orderNumber
-          )}`
-        );
-      } else {
-        const { data } = await api.post('/payments/sslcommerz/init', payload);
-        if (data.gatewayUrl) {
-          clearCart();
-          // Simulation stays within app SPA; real SSLCommerz redirects externally
-          if (data.mode === 'simulation') {
-            try {
-              const target = data.gatewayUrl.startsWith('/')
-                ? data.gatewayUrl
-                : (() => {
-                    const url = new URL(data.gatewayUrl);
-                    return `${url.pathname}${url.search}`;
-                  })();
-              navigate(target);
-            } catch {
-              navigate(
-                `/payment/sandbox?orderId=${encodeURIComponent(
-                  data.orderId
-                )}&tranId=${encodeURIComponent(
-                  data.transactionId || ''
-                )}&amount=${encodeURIComponent(totalAmount)}`
-              );
-            }
-          } else {
-            window.location.href = data.gatewayUrl;
-          }
-        } else {
-          toast.error('Order was created, but payment link could not be opened. Retry from Order History.');
-          navigate('/dashboard');
-        }
-      }
+      const { data } = await api.post('/orders', payload);
+      clearCart();
+      toast.success(data.message || 'Order placed successfully!');
+      const statusParam = isMobilePay ? 'pending_verification' : 'cod';
+      const trxParam = isMobilePay
+        ? `&tranId=${encodeURIComponent(transactionId.trim().toUpperCase())}&method=${paymentMethod}`
+        : '';
+      navigate(
+        `/payment/result?status=${statusParam}&orderId=${data.order._id}&orderNumber=${encodeURIComponent(
+          data.order.orderNumber
+        )}${trxParam}`
+      );
     } catch (err) {
       toast.error(err.friendlyMessage || 'Order could not be placed.');
     } finally {
@@ -321,40 +331,50 @@ export default function CheckoutPage() {
               Payment Method
             </h2>
 
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-3 sm:grid-cols-3">
               <button
                 type="button"
-                onClick={() => setPaymentMethod('Online')}
+                onClick={() => setPaymentMethod('bkash')}
                 className={`rounded-2xl border-2 p-4 text-left transition ${
-                  paymentMethod === 'Online'
-                    ? 'border-brand-berry bg-brand-pink-soft/50'
+                  paymentMethod === 'bkash'
+                    ? 'border-[#E2136E] bg-[#E2136E]/5'
                     : 'border-brand-pink/20 bg-brand-cream hover:border-brand-pink'
                 }`}
               >
                 <div className="flex items-center justify-between">
-                  <CreditCard className="h-5 w-5 text-brand-berry" />
-                  <span className="rounded-full bg-brand-berry px-2 py-0.5 text-[10px] font-bold text-white">
-                    SSLCommerz
-                  </span>
+                  <Smartphone className="h-5 w-5 text-[#E2136E]" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#E2136E]" />
                 </div>
-                <p className="mt-3 text-sm font-bold text-brand-choco">
-                  Online Payment
-                </p>
+                <p className="mt-3 text-sm font-bold text-brand-choco">bKash</p>
                 <p className="mt-1 text-xs text-brand-choco-muted">
-                  bKash, Nagad, Rocket, Visa / Mastercard
+                  Send Money &amp; TrxID
                 </p>
-                {paymentConfig?.sslcommerz?.mode === 'simulation' && (
-                  <p className="mt-2 text-[10px] font-semibold text-brand-berry">
-                    Sandbox Simulator active (configure SSLCommerz keys in .env for live gateway)
-                  </p>
-                )}
               </button>
 
               <button
                 type="button"
-                onClick={() => setPaymentMethod('COD')}
+                onClick={() => setPaymentMethod('nagad')}
                 className={`rounded-2xl border-2 p-4 text-left transition ${
-                  paymentMethod === 'COD'
+                  paymentMethod === 'nagad'
+                    ? 'border-[#F7941D] bg-[#F7941D]/10'
+                    : 'border-brand-pink/20 bg-brand-cream hover:border-brand-pink'
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <Smartphone className="h-5 w-5 text-[#F7941D]" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#F7941D]" />
+                </div>
+                <p className="mt-3 text-sm font-bold text-brand-choco">Nagad</p>
+                <p className="mt-1 text-xs text-brand-choco-muted">
+                  Send Money &amp; TrxID
+                </p>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setPaymentMethod('cod')}
+                className={`rounded-2xl border-2 p-4 text-left transition ${
+                  paymentMethod === 'cod'
                     ? 'border-brand-berry bg-brand-pink-soft/50'
                     : 'border-brand-pink/20 bg-brand-cream hover:border-brand-pink'
                 }`}
@@ -369,10 +389,73 @@ export default function CheckoutPage() {
                   Cash on Delivery (COD)
                 </p>
                 <p className="mt-1 text-xs text-brand-choco-muted">
-                  Pay comfortably in cash when your treats arrive
+                  Pay cash upon delivery
                 </p>
               </button>
             </div>
+
+            {(paymentMethod === 'bkash' || paymentMethod === 'nagad') && (
+              <div className="mt-5 space-y-4 rounded-2xl border border-brand-berry/20 bg-brand-blush p-4 sm:p-5">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <p className="text-sm font-bold text-brand-berry">
+                      Send Money to {paymentMethod === 'bkash' ? 'bKash' : 'Nagad'}:{' '}
+                      <span className="font-mono text-base text-brand-choco">
+                        {PAYMENT_NUMBERS[paymentMethod]}
+                      </span>
+                    </p>
+                    <p className="mt-0.5 text-xs text-brand-choco-muted">
+                      Amount to send:{' '}
+                      <strong className="text-brand-berry">
+                        {formatCurrency(totalAmount, sym)}
+                      </strong>{' '}
+                      — then enter your sender number and Transaction ID below.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleCopyNumber}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-brand-berry/25 bg-white px-3.5 py-1.5 text-xs font-bold text-brand-berry transition hover:bg-brand-pink-soft"
+                  >
+                    {copiedNumber ? (
+                      <Check className="h-3.5 w-3.5 text-emerald-600" />
+                    ) : (
+                      <Copy className="h-3.5 w-3.5" />
+                    )}
+                    {copiedNumber ? 'Copied' : 'Copy Number'}
+                  </button>
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-brand-choco-light">
+                      Your {paymentMethod === 'bkash' ? 'bKash' : 'Nagad'} Number *
+                    </label>
+                    <input
+                      type="tel"
+                      required
+                      value={senderNumber}
+                      onChange={(e) => setSenderNumber(e.target.value)}
+                      placeholder="e.g. 01712345678"
+                      className="input-bakery bg-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-brand-choco-light">
+                      Transaction ID (TrxID) *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={transactionId}
+                      onChange={(e) => setTransactionId(e.target.value.toUpperCase())}
+                      placeholder="e.g. BL74K92X1Q"
+                      className="input-bakery bg-white font-mono uppercase"
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
@@ -480,10 +563,8 @@ export default function CheckoutPage() {
                   <Loader2 className="h-5 w-5 animate-spin" />
                   Processing...
                 </>
-              ) : paymentMethod === 'COD' ? (
-                `Place Order • ${formatCurrency(totalAmount, sym)}`
               ) : (
-                `Pay Securely • ${formatCurrency(totalAmount, sym)}`
+                `Place Order • ${formatCurrency(totalAmount, sym)}`
               )}
             </button>
           </div>

@@ -8,8 +8,15 @@ const ORDER_STATUSES = [
   'Cancelled',
 ];
 
-const PAYMENT_STATUSES = ['Pending', 'Paid', 'Failed'];
-const PAYMENT_METHODS = ['COD', 'Online'];
+const PAYMENT_STATUSES = [
+  'Pending',
+  'Paid',
+  'Failed',
+  'pending_verification',
+  'unpaid',
+  'paid',
+];
+const PAYMENT_METHODS = ['COD', 'Online', 'cod', 'sslcommerz', 'bkash', 'nagad'];
 
 const orderItemSchema = new mongoose.Schema(
   {
@@ -113,6 +120,11 @@ const orderSchema = new mongoose.Schema(
       type: String,
       default: null,
       index: true,
+    },
+    paymentDetails: {
+      senderNumber: { type: String, trim: true, default: '' },
+      transactionId: { type: String, trim: true, default: '' },
+      verified: { type: Boolean, default: false },
     },
     gatewayMeta: {
       provider: { type: String, default: null },

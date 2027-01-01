@@ -4,12 +4,16 @@ import { CheckCircle2, XCircle, Ban, ShoppingBag, Package } from 'lucide-react';
 export default function PaymentResultPage() {
   const [params] = useSearchParams();
   const status = params.get('status') || 'cod';
+  const method = params.get('method') || '';
   const tranId = params.get('tranId') || '';
   const orderNumber = params.get('orderNumber') || '';
   const orderId = params.get('orderId') || '';
 
-  const isSuccess = status === 'success' || status === 'cod';
+  const isPendingVerification = status === 'pending_verification';
+  const isSuccess = status === 'success' || status === 'cod' || isPendingVerification;
   const isCancelled = status === 'cancelled';
+  const methodLabel =
+    method === 'bkash' ? 'bKash' : method === 'nagad' ? 'Nagad' : 'Mobile Payment';
 
   return (
     <div className="mx-auto max-w-xl px-4 py-16 text-center">
@@ -33,7 +37,7 @@ export default function PaymentResultPage() {
         </div>
 
         <h1 className="font-display text-3xl font-bold text-brand-choco">
-          {status === 'cod'
+          {status === 'cod' || isPendingVerification
             ? 'Order Placed Successfully!'
             : status === 'success'
             ? 'Payment Confirmed!'
@@ -45,6 +49,8 @@ export default function PaymentResultPage() {
         <p className="mt-3 text-sm leading-relaxed text-brand-choco-muted">
           {status === 'cod'
             ? 'Thank you for ordering from Nayem’s Kitchen Diary! Our bakers will start preparing your treats fresh. Pay cash comfortably upon delivery.'
+            : isPendingVerification
+            ? `Thank you for ordering! We received your ${methodLabel} payment details and Transaction ID. Our team will verify it shortly and start baking your treats.`
             : status === 'success'
             ? 'Your online payment has been verified and our kitchen team has received your sweet order!'
             : isCancelled

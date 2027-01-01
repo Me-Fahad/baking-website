@@ -10,15 +10,71 @@ const {
   restoreInventoryForOrder,
 } = require('../utils/orderService');
 
-// Create Cash on Delivery (COD) order
+// Create COD, bKash, or Nagad order
 const createOrder = asyncHandler(async (req, res) => {
-  const { items, shippingAddress, paymentMethod = 'COD', promoCode = '' } = req.body;
+  const {
+    items,
+    shippingAddress,
+    paymentMethod = 'cod',
+    paymentDetails = {},
+    promoCode = '',
+  } = req.body;
 
-  if (paymentMethod === 'Online') {
+  const normalizedMethod = String(paymentMethod || 'cod').trim().toLowerCase();
+
+  if (normalizedMethod === 'online' || normalizedMethod === 'sslcommerz') {
     throw new ApiError(
       400,
-      'Online payments must be initiated through /api/payments/sslcommerz/init'
+      'Online gateway payments must be initiated through /api/payments/sslcommerz/init'
     );
+  }
+
+  const isDirectMobilePay =
+    normalizedMethod === 'bkash' || normalizedMethod === 'nagad';
+
+  if (!isDirectMobilePay && normalizedMethod !== 'cod') {
+    throw new ApiError(400, `Unsupported payment method: ${paymentMethod}`);
+  }
+
+  let savedPaymentDetails = {
+    senderNumber: '',
+    transactionId: '',
+    verified: false,
+  };
+  let topLevelTransactionId = null;
+  let initialPaymentStatus = 'Pending';
+  let finalPaymentMethod = 'COD';
+  let initialNote = 'Order placed with Cash on Delivery.';
+
+  if (isDirectMobilePay) {
+    const cleanSender = String(paymentDetails?.senderNumber || '').trim();
+    const cleanTrxId = String(paymentDetails?.transactionId || '')
+      .trim()
+      .toUpperCase();
+    const label = normalizedMethod === 'bkash' ? 'bKash' : 'Nagad';
+
+    if (!cleanSender) {
+      throw new ApiError(
+        400,
+        `Please provide your ${label} sender phone number.`
+      );
+    }
+    if (!cleanTrxId) {
+      throw new ApiError(
+        400,
+        `Please provide the ${label} Transaction ID (TrxID).`
+      );
+    }
+
+    savedPaymentDetails = {
+      senderNumber: cleanSender,
+      transactionId: cleanTrxId,
+      verified: false,
+    };
+    topLevelTransactionId = cleanTrxId;
+    initialPaymentStatus = 'pending_verification';
+    finalPaymentMethod = normalizedMethod;
+    initialNote = `Order placed via ${label} (Sender: ${cleanSender}, TrxID: ${cleanTrxId}). Awaiting verification.`;
   }
 
   const orderData = await prepareOrderPayload({ items, shippingAddress, promoCode });
@@ -28,8 +84,10 @@ const createOrder = asyncHandler(async (req, res) => {
     userId: req.user._id,
     items: orderData.normalizedItems,
     shippingAddress: orderData.shippingAddress,
-    paymentMethod: 'COD',
-    paymentStatus: 'Pending',
+    paymentMethod: finalPaymentMethod,
+    paymentStatus: initialPaymentStatus,
+    transactionId: topLevelTransactionId,
+    paymentDetails: savedPaymentDetails,
     orderStatus: 'Pending',
     subtotal: orderData.subtotal,
     discountAmount: orderData.discountAmount,
@@ -39,7 +97,7 @@ const createOrder = asyncHandler(async (req, res) => {
     statusHistory: [
       {
         status: 'Pending',
-        note: 'Order placed with Cash on Delivery.',
+        note: initialNote,
         changedBy: req.user._id,
       },
     ],
@@ -135,6 +193,8 @@ const getAllOrders = asyncHandler(async (req, res) => {
     filter.$or = [
       { orderNumber: regex },
       { transactionId: regex },
+      { 'paymentDetails.transactionId': regex },
+      { 'paymentDetails.senderNumber': regex },
       { 'shippingAddress.name': regex },
       { 'shippingAddress.phone': regex },
     ];
@@ -197,7 +257,10 @@ const updateOrderStatus = asyncHandler(async (req, res) => {
     });
 
     // Mark COD orders as Paid automatically when delivered
-    if (order.paymentMethod === 'COD' && orderStatus === 'Delivered') {
+    if (
+      String(order.paymentMethod).toLowerCase() === 'cod' &&
+      orderStatus === 'Delivered'
+    ) {
       order.paymentStatus = 'Paid';
       if (!order.gatewayMeta) order.gatewayMeta = {};
       order.gatewayMeta.paidAt = new Date();
@@ -206,6 +269,12 @@ const updateOrderStatus = asyncHandler(async (req, res) => {
 
   if (paymentStatus && Order.PAYMENT_STATUSES.includes(paymentStatus)) {
     order.paymentStatus = paymentStatus;
+    if (paymentStatus === 'Paid' || paymentStatus === 'paid') {
+      if (!order.paymentDetails) order.paymentDetails = {};
+      order.paymentDetails.verified = true;
+      if (!order.gatewayMeta) order.gatewayMeta = {};
+      order.gatewayMeta.paidAt = order.gatewayMeta.paidAt || new Date();
+    }
   }
 
   await order.save();

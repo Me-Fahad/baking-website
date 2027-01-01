@@ -22,8 +22,16 @@ export function OrderStatusBadge({ status }) {
 export function PaymentStatusBadge({ status }) {
   const styles = {
     Paid: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    paid: 'bg-emerald-50 text-emerald-700 border-emerald-200',
     Pending: 'bg-amber-50 text-amber-700 border-amber-200',
+    unpaid: 'bg-amber-50 text-amber-700 border-amber-200',
+    pending_verification: 'bg-pink-50 text-brand-berry border-brand-pink/40',
     Failed: 'bg-red-50 text-red-700 border-red-200',
+  };
+  const labels = {
+    pending_verification: 'Pending Verification',
+    paid: 'Paid',
+    unpaid: 'Unpaid',
   };
 
   return (
@@ -32,7 +40,35 @@ export function PaymentStatusBadge({ status }) {
         styles[status] || 'bg-gray-50 text-gray-700 border-gray-200'
       }`}
     >
-      {status}
+      {labels[status] || status}
+    </span>
+  );
+}
+
+export function PaymentMethodBadge({ method }) {
+  const key = String(method || '').toLowerCase();
+  const styles = {
+    bkash: 'bg-[#E2136E]/10 text-[#C2105E] border-[#E2136E]/25',
+    nagad: 'bg-[#F7941D]/15 text-[#C26D0A] border-[#F7941D]/30',
+    sslcommerz: 'bg-brand-pink-soft text-brand-berry border-brand-pink/30',
+    online: 'bg-brand-pink-soft text-brand-berry border-brand-pink/30',
+    cod: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+  };
+  const labels = {
+    bkash: 'bKash',
+    nagad: 'Nagad',
+    sslcommerz: 'SSLCommerz',
+    online: 'Online',
+    cod: 'COD',
+  };
+
+  return (
+    <span
+      className={`badge-pill border text-[11px] font-bold ${
+        styles[key] || 'bg-brand-blush text-brand-choco border-brand-pink/20'
+      }`}
+    >
+      {labels[key] || method}
     </span>
   );
 }

@@ -27,6 +27,7 @@ import LoadingSpinner from '../../components/LoadingSpinner';
 import {
   OrderStatusBadge,
   PaymentStatusBadge,
+  PaymentMethodBadge,
   RoleBadge,
 } from '../../components/StatusBadge';
 import {
@@ -113,13 +114,18 @@ export default function AdminDashboardPage() {
     }
   };
 
-  // Order status update
-  const handleOrderStatusChange = async (orderId, nextStatus) => {
+  // Order status / payment verification update
+  const handleOrderStatusChange = async (orderId, nextStatus, paymentStatus = undefined) => {
     try {
-      const { data } = await api.patch(`/orders/${orderId}/status`, {
-        orderStatus: nextStatus,
-      });
-      toast.success(data.message || 'Order status updated.');
+      const payload = {};
+      if (nextStatus) payload.orderStatus = nextStatus;
+      if (paymentStatus) payload.paymentStatus = paymentStatus;
+      const { data } = await api.patch(`/orders/${orderId}/status`, payload);
+      toast.success(
+        paymentStatus === 'Paid' && !nextStatus
+          ? 'Payment marked as Paid!'
+          : data.message || 'Order status updated.'
+      );
       loadAll();
     } catch (err) {
       toast.error(err.friendlyMessage || 'Could not update status.');
@@ -196,7 +202,9 @@ export default function AdminDashboardPage() {
     return (
       o.orderNumber?.toLowerCase().includes(q) ||
       o.shippingAddress?.name?.toLowerCase().includes(q) ||
-      o.shippingAddress?.phone?.toLowerCase().includes(q)
+      o.shippingAddress?.phone?.toLowerCase().includes(q) ||
+      o.paymentDetails?.transactionId?.toLowerCase().includes(q) ||
+      o.paymentDetails?.senderNumber?.toLowerCase().includes(q)
     );
   });
 
@@ -553,10 +561,41 @@ export default function AdminDashboardPage() {
                               </ul>
                             </td>
                             <td className="py-3.5 pr-3">
-                              <p className="mb-1 font-bold text-brand-choco">
-                                {o.paymentMethod}
-                              </p>
-                              <PaymentStatusBadge status={o.paymentStatus} />
+                              <div className="flex flex-col items-start gap-1.5">
+                                <PaymentMethodBadge method={o.paymentMethod} />
+                                <PaymentStatusBadge status={o.paymentStatus} />
+                                {['bkash', 'nagad'].includes(
+                                  String(o.paymentMethod || '').toLowerCase()
+                                ) && (
+                                  <div className="mt-1 space-y-0.5 rounded-xl border border-brand-pink/20 bg-brand-blush px-2.5 py-1.5 text-[11px] text-brand-choco">
+                                    <p>
+                                      <span className="text-brand-choco-muted">From:</span>{' '}
+                                      <span className="font-mono font-bold">
+                                        {o.paymentDetails?.senderNumber || '—'}
+                                      </span>
+                                    </p>
+                                    <p className="break-all">
+                                      <span className="text-brand-choco-muted">TrxID:</span>{' '}
+                                      <span className="font-mono font-bold text-brand-berry">
+                                        {o.paymentDetails?.transactionId ||
+                                          o.transactionId ||
+                                          '—'}
+                                      </span>
+                                    </p>
+                                  </div>
+                                )}
+                                {o.paymentStatus === 'pending_verification' && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      handleOrderStatusChange(o._id, null, 'Paid')
+                                    }
+                                    className="mt-0.5 rounded-full bg-emerald-600 px-3 py-1 text-[11px] font-bold text-white transition hover:bg-emerald-700"
+                                  >
+                                    Mark Paid
+                                  </button>
+                                )}
+                              </div>
                             </td>
                             <td className="py-3.5 pr-3 font-display text-base font-bold text-brand-berry">
                               {formatCurrency(o.totalAmount, sym)}

@@ -8,6 +8,7 @@ import { useSettings } from '../context/SettingsContext';
 import {
   OrderStatusBadge,
   PaymentStatusBadge,
+  PaymentMethodBadge,
   RoleBadge,
 } from '../components/StatusBadge';
 import LoadingSpinner from '../components/LoadingSpinner';
@@ -191,8 +192,17 @@ export default function UserDashboardPage() {
                       <p className="font-mono text-sm font-bold text-brand-choco">
                         {order.orderNumber}
                       </p>
-                      <p className="text-xs text-brand-choco-muted">
-                        Placed {formatDateTime(order.createdAt)} • {order.paymentMethod}
+                      <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-brand-choco-muted">
+                        <span>Placed {formatDateTime(order.createdAt)}</span>
+                        <PaymentMethodBadge method={order.paymentMethod} />
+                        {['bkash', 'nagad'].includes(
+                          String(order.paymentMethod || '').toLowerCase()
+                        ) &&
+                          (order.paymentDetails?.transactionId || order.transactionId) && (
+                            <span className="font-mono text-[11px] font-semibold text-brand-berry">
+                              TrxID: {order.paymentDetails?.transactionId || order.transactionId}
+                            </span>
+                          )}
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
